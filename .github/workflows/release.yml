@@ -68,5 +68,11 @@ jobs:
           | Build attestation | ``gh attestation verify AppVolumeLock.exe --repo ${{ github.repository }}`` |
 
           Built by GitHub Actions from this tag.
+
+          ### Antivirus results
+
+          A few antivirus engines may flag a new release by mistake, usually because the file is new and not code-signed. This happened with 1.0.3: every detection was reported as a false positive, and all of them were removed ([details](https://github.com/noKikoushi/app-volume-lock/releases/tag/v1.0.3)).
+
+          I don't post scan results for every release. If you want to check the file yourself, you can scan it on VirusTotal, read the source code, or run the command above, which confirms that GitHub built this file from this repository.
           "@
           gh release create "${{ github.ref_name }}" dist/AppVolumeLock.exe dist/AppVolumeLock.exe.sha256 --title "App Volume Lock ${{ github.ref_name }}" --notes "$notes"
