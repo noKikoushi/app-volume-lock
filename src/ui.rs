@@ -956,7 +956,8 @@ struct Ui {
     visible: bool,
     closed_at: Instant,
     menu_open: bool,
-    /// just installed: "Installed …" shows until the panel is first closed
+    /// just installed: "Installed …" shows until the panel is used (a click, the wheel or a
+    /// tooltip) or closed, and then doesn't come back
     notice: bool,
     /// the last thing closed was the right-click menu
     closed_menu: bool,
@@ -1514,6 +1515,7 @@ impl Ui {
                 (done, Act::None)
             }
             WM_LBUTTONDOWN => {
+                self.notice = false;
                 let s = self.scale();
                 let (x, y) = (lo(lp.0) as f32 / s, hi(lp.0) as f32 / s);
                 let h = self.hit_at(x, y);
@@ -1600,6 +1602,7 @@ impl Ui {
                 (done, Act::None)
             }
             WM_MOUSEWHEEL => {
+                self.notice = false;
                 let s = self.scale();
                 let mut p = POINT { x: lo(lp.0), y: hi(lp.0) };
                 unsafe {
@@ -1609,8 +1612,9 @@ impl Ui {
                 let (x, y) = (p.x as f32 / s, p.y as f32 / s);
                 let n = self.settings.apps.len();
                 match (self.view, self.hit_at(x, y)) {
-                    // over a slider: the volume, like Windows' sliders
-                    (View::Main, Hit::Slider(i)) if self.confirm.is_none() => {
+                    // over a slider: the volume, like Windows' sliders. Not when the list is
+                    // long enough to scroll: there the wheel scrolls wherever the pointer is
+                    (View::Main, Hit::Slider(i)) if self.confirm.is_none() && list_max_scroll(n) <= 0.0 => {
                         if self.cfg(i).1 != Mode::Lock {
                             let v = (self.shown_volume(i) as f32 + notches * 2.0).round().clamp(0.0, 100.0) as u32;
                             self.set_volume(i, v);
@@ -1656,6 +1660,9 @@ impl Ui {
             WM_TIMER if wp.0 == TIMER_TIP => {
                 unsafe {
                     let _ = KillTimer(self.hwnd, wp.0);
+                }
+                if matches!(self.hover, Hit::Icon(_) | Hit::Slider(_) | Hit::Max(_) | Hit::Mute(_) | Hit::Lock(_) | Hit::Remove(_)) {
+                    self.notice = false; // a tooltip shows now
                 }
                 self.invalidate();
                 (done, Act::None)

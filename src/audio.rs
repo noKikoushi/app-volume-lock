@@ -595,8 +595,11 @@ unsafe fn enforce(id: &str, ctl: &IAudioSessionControl, vol: &ISimpleAudioVolume
     }
     let mut cur = vol.GetMasterVolume().ok()?;
     let want = cfg.0.min(100) as f32 / 100.0;
-    if let Some(v) = target(cfg.1, want, cur, once.contains(key)) {
-        if may_correct(id) && vol.SetMasterVolume(v, std::ptr::null()).is_ok() {
+    let by_hand = once.contains(key);
+    if let Some(v) = target(cfg.1, want, cur, by_hand) {
+        // the user's own slider moves don't count as corrections: dragging sends far more
+        // than 10 a second, and the last one must not get lost
+        if (by_hand || may_correct(id)) && vol.SetMasterVolume(v, std::ptr::null()).is_ok() {
             cur = v;
         }
     }
